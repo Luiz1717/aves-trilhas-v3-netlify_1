@@ -165,8 +165,8 @@ function renderPlayer(aveId, containerId) {
   c.innerHTML = `
     <div class="sound-player">
       <div class="sp-header">
-        <span class="sp-title">🎵 Canto Real</span>
-        <span class="sp-credit">Som real · FM Synthesis</span>
+        <span class="sp-title">🎵 ${a.audioTipo === 'sintese' ? 'Representação sonora' : 'Canto'}</span>
+        <span class="sp-credit">${a.audioTipo === 'sintese' ? 'Síntese ilustrativa · não é gravação da ave' : 'Áudio da espécie'}</span>
       </div>
       <div class="sp-spec">
         <div style="position:absolute;inset:0;display:flex;align-items:center;gap:1.5px;padding:5px 7px">${bars}</div>
@@ -226,7 +226,7 @@ function toggleModalAudio(aveId) {
   const a = AVES.find(x=>x.id===aveId);
   alertarSurdo(aveId, {
     titulo: `🎵 ${a.n}`,
-    sub:    `Canto real · ${a.bio}`,
+    sub:    `${a.audioTipo === 'sintese' ? 'Síntese sonora ilustrativa' : 'Canto da espécie'} · ${a.bio}`,
     duracao: 5000,
   });
   if(['vu','cr','ew'].includes(a.st)) setTimeout(()=>notificarAmeaca(a),2200);

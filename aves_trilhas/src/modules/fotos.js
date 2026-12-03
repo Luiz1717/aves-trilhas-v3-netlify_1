@@ -5,6 +5,10 @@
 ═══════════════════════════════════════════════════════════════ */
 const WIKI_CACHE = {};  // cache de URLs já carregadas
 
+// Exibe inicialmente apenas 12 espécies para manter o catálogo compacto.
+const AVES_POR_PAGINA = 12;
+let avesVisiveis = AVES_POR_PAGINA;
+
 /**
  * Busca imagem da ave no Wikimedia Commons via Wikipedia API
  * @param {string} wikiTitle - título da página (ex: Anodorhynchus_hyacinthinus)
@@ -114,7 +118,12 @@ async function carregarTodasFotos() {
 function renderAves() {
   const g = document.getElementById('avesGrid');
   g.innerHTML = '';
-  AVES.forEach((a, i) => {
+  AVES.slice(0, avesVisiveis).forEach((a, i) => {
+    // Espécies adicionadas ao catálogo recebem placeholder imediato e foto via Wikimedia.
+    if (!a.img) {
+      a.img = gerarPlaceholder(a);
+      carregarFotoAve(a);
+    }
     const barsHTML = Array.from({length:15},(_,j)=>{
       const alts=[6,10,16,20,14,9,12,18,8,13,17,11,7,15,19];
       return `<div class="cpb" style="height:\${alts[j]}px"></div>`;
@@ -145,11 +154,43 @@ function renderAves() {
       </button>`;
     g.appendChild(d);
   });
+
+  // Botão progressivo: revela mais 12 aves por clique.
+  let btnMais = document.getElementById('btnVerMaisAves');
+  if (!btnMais) {
+    btnMais = document.createElement('button');
+    btnMais.id = 'btnVerMaisAves';
+    btnMais.className = 'btn-ver-mais-aves';
+    btnMais.type = 'button';
+    btnMais.addEventListener('click', verMaisAves);
+    g.insertAdjacentElement('afterend', btnMais);
+  }
+  const restantes = AVES.length - avesVisiveis;
+  if (restantes > 0) {
+    btnMais.hidden = false;
+    btnMais.textContent = `Ver mais aves (${restantes} restantes)`;
+    btnMais.setAttribute('aria-label', `Mostrar mais aves. ${restantes} espécies restantes.`);
+  } else {
+    btnMais.hidden = false;
+    btnMais.textContent = 'Ver menos aves';
+    btnMais.setAttribute('aria-label', 'Recolher catálogo para mostrar apenas as primeiras 12 aves.');
+  }
   reobs();
 }
 
+function verMaisAves() {
+  if (avesVisiveis >= AVES.length) {
+    avesVisiveis = AVES_POR_PAGINA;
+    renderAves();
+    document.getElementById('aves')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  avesVisiveis = Math.min(avesVisiveis + AVES_POR_PAGINA, AVES.length);
+  renderAves();
+}
+
 function vibrarCard(id) {
-  const btn = document.getElementById(`bvc-${id}`);
+  const btn = document.getElementById(`bhap-${id}`);
   const ok = vibrar(AVES.find(a=>a.id===id)?.haptic.padrao || [], AVES.find(a=>a.id===id)?.haptic.rep || 1);
   if (ok && btn) {
     btn.classList.add('vibrando');
