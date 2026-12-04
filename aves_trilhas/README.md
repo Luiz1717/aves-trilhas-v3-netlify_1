@@ -9,7 +9,7 @@
 
 ## ✨ Funcionalidades
 
-- 🦜 **20 espécies de aves** com fichas completas (nome científico, bioma, status IUCN)
+- 🦜 **61 espécies de aves** com fichas completas (nome científico, bioma, status IUCN)
 - 📸 **Fotos automáticas** via Wikipedia/Wikimedia Commons API
 - 🗺️ **Mapa interativo** com Leaflet.js — trilhas e GPS em tempo real
 - 🛤️ **3 trilhas** com expansão, fotos e dados ecológicos
@@ -34,7 +34,7 @@ valorateste/
     │   ├── variables.css   ← Design tokens (cores, fontes, espaçamentos)
     │   └── base.css        ← Todos os componentes UI
     ├── data/
-    │   ├── aves.js         ← 20 aves com dados completos + fotos base64
+    │   ├── aves.js         ← 61 aves com dados completos + fotos base64
     │   ├── sons.js         ← Áudios base64 dos cantos
     │   ├── trilhas.js      ← 3 trilhas + 15 questões de quiz
     │   └── perfis-som.js   ← Perfis do sintetizador Web Audio
