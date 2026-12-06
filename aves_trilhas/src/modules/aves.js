@@ -71,30 +71,48 @@ function abrirModal(i) {
   // Renderizar player de som
   setTimeout(() => renderPlayer(a.id, `playerContainer-${a.id}`), 60);
 
-  // Vibrar automaticamente após 500ms ao abrir
-  setTimeout(() => sentirCanto(a.id), 500);
+  // NÃO vibrar automaticamente — navegadores móveis bloqueiam vibrate()
+  // sem gesto direto do usuário. O botão "Sentir o canto" é o ponto certo.
+
   // Alerta visual para ave ameaçada
   if(['vu','cr','ew'].includes(a.st)){
     setTimeout(()=>notificarEspecieAmeacada(a.n, a.stxt), 1200);
   }
 }
 
+const _ICON_VIB = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
+
 function sentirCanto(id) {
-  vibrarAve(id);
-  const ok = true;
-  const btn = document.getElementById('btnSentir');
+  if (!supVib()) return;             // segurança extra
+  if (!hapticaAtiva) return;         // respeitar toggle do usuário
+
+  const btn  = document.getElementById('btnSentir');
   const bars = document.getElementById('hapticBars');
-  if (ok) {
-    if (btn) { btn.classList.add('pulsando'); btn.textContent = '📳 Vibrando...'; }
-    if (bars) animarBarras(bars, id);
-    const dur = (AVES.find(a=>a.id===id)?.haptic.padrao.reduce((a,b)=>a+b,0)||1500);
-    setTimeout(() => {
-      if (btn) {
-        btn.classList.remove('pulsando');
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>Sentir o canto novamente`;
-      }
-    }, dur + 200);
+
+  // Feedback visual imediato
+  if (btn) {
+    btn.classList.add('pulsando');
+    btn.innerHTML = '📳 Vibrando...';
+    btn.disabled = true;
   }
+
+  // Disparar vibração (dentro do handler de clique — gesto do usuário)
+  vibrarAve(id);
+  if (bars) animarBarras(bars, id);
+
+  // Duração total do padrão × repetições
+  const ave = AVES.find(a => a.id === id);
+  const dur = ave
+    ? ave.haptic.padrao.reduce((s, v) => s + v, 0) * (ave.haptic.rep || 1)
+    : 1500;
+
+  setTimeout(() => {
+    if (btn) {
+      btn.classList.remove('pulsando');
+      btn.innerHTML = `${_ICON_VIB} Sentir o canto novamente`;
+      btn.disabled = false;
+    }
+  }, dur + 300);
 }
 
 function toggleHaptica() {
