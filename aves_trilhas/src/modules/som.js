@@ -271,4 +271,123 @@ function animarModalBars(aveId, t0) {
 
 function fmtTS(s){if(!s||isNaN(s))return'0:00';return`${Math.floor(s/60)}:${Math.floor(s%60).toString().padStart(2,'0')}`;}
 
+/* ══════════════════════════════════════════
+   FUNÇÕES HÁPTICAS — vibrarAve, alertarSurdo,
+   gerarBarras, animarBarras
+══════════════════════════════════════════ */
+
+/**
+ * Executa a vibração no padrão da ave
+ * @param {string} id - id da ave
+ */
+function vibrarAve(id) {
+  if (!supVib() || !hapticaAtiva) return;
+  const ave = AVES.find(a => a.id === id);
+  if (!ave || !ave.haptic) return;
+
+  // Parar vibração anterior
+  pararVib();
+
+  // Montar padrão: repetir conforme ave.haptic.rep
+  let padrao = ave.haptic.padrao || [300, 100, 300];
+  const rep  = ave.haptic.rep   || 1;
+  let padraoCheio = [];
+  for (let r = 0; r < rep; r++) {
+    if (r > 0) padraoCheio.push(150); // pausa entre repetições
+    padraoCheio = padraoCheio.concat(padrao);
+  }
+
+  navigator.vibrate(padraoCheio);
+
+  // Guardar timer para poder parar
+  const total = padraoCheio.reduce((s, v) => s + v, 0);
+  _vibTimer = setTimeout(() => { _vibTimer = null; }, total + 100);
+}
+
+/**
+ * Exibe notificação visual + háptica quando uma ave toca
+ * @param {string} id - id da ave
+ * @param {object} opts - { titulo, sub, duracao }
+ */
+function alertarSurdo(id, opts = {}) {
+  const ave = AVES.find(a => a.id === id);
+  if (!ave) return;
+
+  const vibPadrao = ave.haptic ? ave.haptic.padrao : [100, 60, 100];
+
+  notificar({
+    tipo:      'ave',
+    emoji:     ave.emoji || '🦜',
+    titulo:    opts.titulo || `🎵 ${ave.n}`,
+    sub:       opts.sub    || ave.bio || '',
+    vibPadrao: vibPadrao,
+    duracao:   opts.duracao || 4000,
+    cor:       'verde',
+  });
+}
+
+/**
+ * Gera HTML das barras do espectrograma tátil para uma ave
+ * @param {string} id - id da ave
+ * @returns {string} HTML das barras
+ */
+function gerarBarras(id) {
+  const ave = AVES.find(a => a.id === id);
+  if (!ave || !ave.haptic) {
+    // barras genéricas
+    return Array.from({length: 20}, (_, i) => {
+      const h = [6,10,16,20,14,9,12,18,8,13,17,11,7,15,19,22,8,12,16,10][i];
+      return `<div class="hb" style="height:${h}px"></div>`;
+    }).join('');
+  }
+
+  const padrao = ave.haptic.padrao;
+  // Usar os pulsos do padrão para definir altura das barras
+  const pulsos = padrao.filter((_, i) => i % 2 === 0); // pegar só durações (índices pares)
+  const max    = Math.max(...pulsos, 1);
+
+  return pulsos.map(v => {
+    const h = Math.round(8 + (v / max) * 28);
+    return `<div class="hb" style="height:${h}px"></div>`;
+  }).join('');
+}
+
+/**
+ * Anima as barras do espectrograma tátil enquanto vibra
+ * @param {Element} container - elemento .haptic-bars
+ * @param {string} id - id da ave
+ */
+function animarBarras(container, id) {
+  if (!container) return;
+  const bars = container.querySelectorAll('.hb');
+  if (!bars.length) return;
+
+  const ave = AVES.find(a => a.id === id);
+  const dur = ave ? (ave.haptic.padrao.reduce((s,v)=>s+v,0) * (ave.haptic.rep||1)) : 1500;
+
+  const t0 = performance.now();
+  let raf;
+
+  function frame(now) {
+    const elapsed = now - t0;
+    if (elapsed >= dur + 300) {
+      // Restaurar barras ao estado original
+      bars.forEach((b, i) => {
+        b.style.height = '';
+        b.classList.remove('ativo');
+      });
+      return;
+    }
+    const t = elapsed / 1000;
+    bars.forEach((b, i) => {
+      const base   = parseInt(b.style.height) || 12;
+      const factor = 0.4 + 0.6 * Math.abs(Math.sin(t * 5 + i * 0.45));
+      b.style.height = (base * factor + 4) + 'px';
+      b.classList.add('ativo');
+    });
+    raf = requestAnimationFrame(frame);
+  }
+
+  raf = requestAnimationFrame(frame);
+}
 
