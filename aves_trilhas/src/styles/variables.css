@@ -77,6 +77,8 @@ img{display:block}
 
 /* ── BARRAS HÁPTICAS ── */
 .haptic-bars{display:flex;align-items:flex-end;gap:3px;height:36px;overflow:hidden}
+.hb{width:6px;min-height:4px;border-radius:3px 3px 0 0;background:rgba(90,144,72,.35);transition:height .12s ease}
+.hb.ativo{background:rgba(90,144,72,.85)}
 .hbar{border-radius:3px 3px 2px 2px;transition:background .3s,transform .15s;flex-shrink:0}
 .hbar.ativo{transform:scaleY(1.3)}
 
